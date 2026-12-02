@@ -23,7 +23,7 @@ namespace AweDev.LevelSequence.Samples
         {
             if (_navigator == null)
             {
-                _navigator = FindObjectOfType<LevelSequenceNavigatorBehaviour>();
+                _navigator = FindFirstObjectByType<LevelSequenceNavigatorBehaviour>();
             }
 
             if (_navigator == null) return;

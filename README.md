@@ -40,7 +40,7 @@ https://github.com/AweGuider/AweDev-Level-Sequence.git
 For a tagged release, append the tag:
 
 ```text
-https://github.com/AweGuider/AweDev-Level-Sequence.git#v0.1.2
+https://github.com/AweGuider/AweDev-Level-Sequence.git#v0.1.3
 ```
 
 ## Quick Start

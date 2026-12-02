@@ -30,7 +30,11 @@ namespace AweDev.LevelSequence.Samples
                 direction.Normalize();
             }
 
+#if UNITY_6000_0_OR_NEWER
+            _rigidbody.linearVelocity = direction * _speed;
+#else
             _rigidbody.velocity = direction * _speed;
+#endif
         }
     }
 }

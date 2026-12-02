@@ -313,7 +313,7 @@ namespace AweDev.LevelSequence.Editor
                 return Camera.main;
             }
 
-            Camera[] cameras = FindObjectsOfType<Camera>();
+            Camera[] cameras = FindObjectsByType<Camera>(FindObjectsSortMode.InstanceID);
             foreach (Camera camera in cameras)
             {
                 if (IsUsableCaptureCamera(camera))
