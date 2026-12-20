@@ -8,7 +8,8 @@ namespace AweDev.LevelSequence.Editor
     [CustomEditor(typeof(LevelSequence))]
     public class LevelSequenceEditor : UnityEditor.Editor
     {
-        private const float RowHeight = 28f;
+        private const float RowHeight = LevelGroupPreview.RowHeight;
+        private readonly LevelGroupPreview _preview = new();
         private const float GripWidth = 24f;
         private const float IndexWidth = 34f;
 
@@ -39,7 +40,10 @@ namespace AweDev.LevelSequence.Editor
             DrawSummary();
             EditorGUILayout.Space(8f);
 
-            _levelsList.DoLayoutList();
+            if (!_preview.Draw((LevelSequence)target))
+            {
+                _levelsList.DoLayoutList();
+            }
 
             serializedObject.ApplyModifiedProperties();
         }
@@ -166,6 +170,7 @@ namespace AweDev.LevelSequence.Editor
             Rect objectRect = new(indexRect.xMax, rowRect.y, rowRect.xMax - indexRect.xMax, rowRect.height);
             GUIContent content = new(GetLevelLabel(level, index), GetLevelTooltip(level));
             EditorGUI.PropertyField(objectRect, element, content);
+            LevelGroupPreview.DrawMembership(new Rect(indexRect.x, rect.y, rect.xMax - indexRect.x, rect.height), level);
         }
 
         private LevelDefinition GetLevel(int index)
