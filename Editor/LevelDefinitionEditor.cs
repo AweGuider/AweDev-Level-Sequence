@@ -50,6 +50,7 @@ namespace AweDev.LevelSequence.Editor
             DrawActiveSequenceLevelIdWarning();
 
             EditorGUILayout.Space(6f);
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("_group"));
             EditorGUILayout.PropertyField(_displayNameProperty);
             EditorGUILayout.PropertyField(_descriptionProperty);
 

@@ -56,6 +56,28 @@ namespace AweDev.LevelSequence.Tests
             Assert.That(failure.reason, Does.Contain("No next level"));
         }
 
+        [Test]
+        public void GetGroups_SortsFoldersWithoutChangingNavigationOrMemberOrder()
+        {
+            LevelGroup later = ScriptableObject.CreateInstance<LevelGroup>();
+            LevelGroup earlier = ScriptableObject.CreateInstance<LevelGroup>();
+            SetPrivateField(later, "_order", 2);
+            LevelDefinition first = CreateLevel("first", "First");
+            LevelDefinition second = CreateLevel("second", "Second");
+            LevelDefinition third = CreateLevel("third", "Third");
+            LevelSequence sequence = CreateSequence(first, second, third);
+            CollectionAssert.IsEmpty(sequence.GetGroups());
+            SetPrivateField(first, "_group", later);
+            SetPrivateField(second, "_group", earlier);
+            SetPrivateField(third, "_group", later);
+            CollectionAssert.AreEqual(new[] { earlier, later }, sequence.GetGroups());
+            CollectionAssert.AreEqual(new[] { first, third }, sequence.GetLevelsInGroup(later));
+            LevelSequenceNavigator navigator = new(sequence, new RecordingLoader());
+            navigator.SetCurrentLevel(first, false);
+            Assert.IsTrue(navigator.TryGetNextLevel(out LevelDefinition next));
+            Assert.AreSame(second, next);
+        }
+
         private static LevelDefinition CreateLevel(string levelId, string sceneName)
         {
             LevelDefinition level = ScriptableObject.CreateInstance<LevelDefinition>();

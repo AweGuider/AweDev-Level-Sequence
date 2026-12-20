@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace AweDev.LevelSequence
@@ -11,6 +12,19 @@ namespace AweDev.LevelSequence
 
         public LevelDefinition buildStartLevel => _buildStartLevel;
         public IReadOnlyList<LevelDefinition> levels => _levels;
+
+        public IEnumerable<LevelGroup> GetGroups()
+        {
+            return _levels.Where(level => level && level.Group)
+                .Select(level => level.Group)
+                .Distinct()
+                .OrderBy(group => group.Order);
+        }
+
+        public IEnumerable<LevelDefinition> GetLevelsInGroup(LevelGroup group)
+        {
+            return _levels.Where(level => level && level.Group == group);
+        }
 
         public LevelDefinition GetEffectiveBuildStartLevel()
         {

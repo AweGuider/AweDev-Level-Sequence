@@ -11,6 +11,9 @@ namespace AweDev.LevelSequence
         [Header("Identity")]
         [SerializeField] private string _levelId;
 
+        [SerializeField] private LevelGroup _group;
+        public LevelGroup Group => _group;
+
         [Header("Display")]
         [SerializeField] private string _displayName;
         [TextArea]
