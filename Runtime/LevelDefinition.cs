@@ -9,12 +9,15 @@ namespace AweDev.LevelSequence
     public class LevelDefinition : ScriptableObject
     {
         [Header("Identity")]
+        [Tooltip("Stable key for loading and saved progress. Keep it unique within a sequence.")]
         [SerializeField] private string _levelId;
 
+        [Tooltip("Optional folder for this level across all sequences. Changing it preserves the play order.")]
         [SerializeField] private LevelGroup _group;
         public LevelGroup Group => _group;
 
         [Header("Display")]
+        [Tooltip("Player-facing level title used in menus and previews.")]
         [SerializeField] private string _displayName;
         [TextArea]
         [SerializeField] private string _description;

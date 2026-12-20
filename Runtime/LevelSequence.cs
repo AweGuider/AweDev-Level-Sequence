@@ -7,6 +7,7 @@ namespace AweDev.LevelSequence
     [CreateAssetMenu(fileName = "Level Sequence", menuName = "AweDev/Level Sequence/Level Sequence")]
     public class LevelSequence : ScriptableObject
     {
+        [Tooltip("First scene when syncing Build Settings. Leave empty to use the first valid entry.")]
         [SerializeField] private LevelDefinition _buildStartLevel;
         [SerializeField] private List<LevelDefinition> _levels = new();
 
