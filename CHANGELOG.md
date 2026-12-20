@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Added optional `LevelGroup` assets and a `Group` reference on `LevelDefinition`. Existing sequences keep their navigation order without any migration.
+- Added `LevelSequence.GetGroups()` and `GetLevelsInGroup()` for building ordered chapter lists while preserving level order within each group.
+- Added group highlights and a read-only group preview to the sequence Inspector.
+- Added a filterable list of assigned levels and an editable accent color to the group Inspector. New groups receive a color automatically.
+
 ## 0.1.3
 
 - Updated package and documentation links for the renamed AweDev Level Sequence repository.

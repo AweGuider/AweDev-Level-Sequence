@@ -17,6 +17,7 @@ Use this package when a project needs a small ScriptableObject-based level list,
 
 - `LevelDefinition` assets for stable level IDs, display names, scene references, and optional reference images.
 - `LevelSequence` assets for ordering levels and choosing an optional build start level.
+- Optional `LevelGroup` assets for organizing levels into chapters without changing gameplay order.
 - `LevelSequenceNavigator` and `LevelSequenceNavigatorBehaviour` for runtime navigation.
 - Replaceable scene loading through `ILevelSceneLoader`.
 - Inspector validation for duplicate IDs, null entries, missing scene paths, and Build Settings drift.
@@ -40,7 +41,7 @@ https://github.com/AweGuider/AweDev-Level-Sequence.git
 For a tagged release, append the tag:
 
 ```text
-https://github.com/AweGuider/AweDev-Level-Sequence.git#v0.1.3
+https://github.com/AweGuider/AweDev-Level-Sequence.git#v0.2.0
 ```
 
 ## Quick Start
@@ -51,6 +52,20 @@ https://github.com/AweGuider/AweDev-Level-Sequence.git#v0.1.3
 4. Add `LevelSequenceNavigatorBehaviour` to a scene and assign the `LevelSequence`.
 5. Open the `LevelSequence` asset and click `Sync Build Settings`.
 6. Call `MoveToNextLevel`, `SetLevel`, or `SetLevelById` from UI, triggers, or code.
+
+## Optional level groups
+
+Existing sequences work without groups. To organize levels into chapters for a menu, keep the gameplay order in `LevelSequence` and assign groups on the level definitions.
+
+1. Choose `Assets > Create > AweDev > Level Sequence > Level Group` for each chapter.
+2. Set **Display Name** and **Order**. A blank name falls back to the asset name. **Group ID** is an optional stable key for external tools. Membership uses the asset reference.
+3. Assign the asset to **Group** on each `LevelDefinition`. A level can belong to one group, shared across every sequence that uses that definition.
+4. Open the sequence Inspector. **Sequence** shows gameplay order with group highlights. **Group preview** shows the same levels by chapter, with their original sequence positions.
+5. Select a group to review **Assigned levels**. Choose a sequence to filter the list or clear the filter to see all assignments. **Accent Color** controls the group's highlights in the Editor.
+
+For example, if the sequence is A, B, C and A and C share a chapter, the chapter lists A and C together. Moving forward from A still loads B.
+
+For a custom menu, use `sequence.GetGroups()` to list groups in ascending order. Ties follow first appearance in the sequence. Use `sequence.GetLevelsInGroup(group)` for the levels in each group, in gameplay order. Pass `null` to get ungrouped levels. The host project supplies the UI and progression rules.
 
 ## Sample
 
