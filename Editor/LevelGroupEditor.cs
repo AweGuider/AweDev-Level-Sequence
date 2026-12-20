@@ -1,100 +1,106 @@
 using System.Linq;
+
 using UnityEditor;
 using UnityEngine;
 
 namespace AweDev.LevelSequence.Editor
 {
-    [CustomEditor(typeof(LevelGroup))]
-    public sealed class LevelGroupEditor : UnityEditor.Editor
-    {
-        private LevelSequence _sequence;
-        private LevelDefinition[] _levels;
-        private bool _showOutside;
+	[CustomEditor(typeof(LevelGroup))]
+	public sealed class LevelGroupEditor : UnityEditor.Editor
+	{
+		private const float SectionSpace = 8f;
+		private const float ListSpace = 4f;
+		private const float FoldoutSpace = 6f;
+		private const string LevelFilter = "t:LevelDefinition";
 
-        private void OnEnable()
-        {
-            LevelSequenceEditorSettings.TryGetActiveLevelSequence(out _sequence, out _);
-            Refresh();
-            EditorApplication.projectChanged += Refresh;
-            Undo.undoRedoPerformed += Refresh;
-        }
+		private LevelSequence _sequence;
+		private LevelDefinition[] _levels;
+		private bool _showOutside;
 
-        private void OnDisable()
-        {
-            EditorApplication.projectChanged -= Refresh;
-            Undo.undoRedoPerformed -= Refresh;
-        }
+		private void OnEnable()
+		{
+			LevelSequenceEditorSettings.TryGetActiveLevelSequence(out _sequence, out _);
+			Refresh();
+			EditorApplication.projectChanged += Refresh;
+			Undo.undoRedoPerformed += Refresh;
+		}
 
-        private void Refresh()
-        {
-            _levels = AssetDatabase.FindAssets("t:LevelDefinition")
-                .Select(guid => AssetDatabase.LoadAssetAtPath<LevelDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
-                .Where(level => level)
-                .OrderBy(level => level.name)
-                .ToArray();
-            Repaint();
-        }
+		private void OnDisable()
+		{
+			EditorApplication.projectChanged -= Refresh;
+			Undo.undoRedoPerformed -= Refresh;
+		}
 
-        public override void OnInspectorGUI()
-        {
-            DrawDefaultInspector();
-            LevelGroup group = (LevelGroup)target;
-            LevelDefinition[] members = _levels.Where(level => level && level.Group == group).ToArray();
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField($"Assigned levels ({members.Length})", EditorStyles.boldLabel);
-            _sequence = (LevelSequence)EditorGUILayout.ObjectField(
-                new GUIContent("Sequence", "Filters this list only. Clear to see all assignments."),
-                _sequence, typeof(LevelSequence), false);
+		private void Refresh()
+		{
+			_levels = AssetDatabase.FindAssets(LevelFilter)
+				.Select(guid => AssetDatabase.LoadAssetAtPath<LevelDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
+				.Where(level => level)
+				.OrderBy(level => level.name)
+				.ToArray();
+			Repaint();
+		}
 
-            if (members.Length == 0)
-            {
-                EditorGUILayout.HelpBox("Assign this group on a Level Definition to see it here.", MessageType.Info);
-                return;
-            }
+		public override void OnInspectorGUI()
+		{
+			DrawDefaultInspector();
+			LevelGroup group = (LevelGroup)target;
+			LevelDefinition[] members = _levels.Where(level => level && level.Group == group).ToArray();
+			EditorGUILayout.Space(SectionSpace);
+			EditorGUILayout.LabelField($"Assigned levels ({members.Length})", EditorStyles.boldLabel);
+			_sequence = (LevelSequence)EditorGUILayout.ObjectField(
+				new GUIContent("Sequence", "Filters this list only. Clear to see all assignments."),
+				_sequence, typeof(LevelSequence), false);
 
-            if (!_sequence)
-            {
-                foreach (LevelDefinition member in members)
-                {
-                    DrawLink(member);
-                }
-                return;
-            }
+			if (members.Length == 0)
+			{
+				EditorGUILayout.HelpBox("Assign this group on a Level Definition to see it here.", MessageType.Info);
+				return;
+			}
 
-            int count = 0;
-            for (int index = 0; index < _sequence.levels.Count; index++)
-            {
-                LevelDefinition member = _sequence.levels[index];
-                if (!member || member.Group != group) continue;
-                DrawLink(member, index + 1);
-                count++;
-            }
+			EditorGUILayout.Space(ListSpace);
+			int row = 0;
+			if (!_sequence)
+			{
+				foreach (LevelDefinition member in members)
+				{
+					LevelGroupPreview.DrawRow(member, row++);
+				}
+				return;
+			}
 
-            if (count == 0)
-            {
-                EditorGUILayout.LabelField("No assigned levels in this sequence.", EditorStyles.miniLabel);
-            }
+			LevelGroupPreview.DrawPositionHint();
+			for (int index = 0; index < _sequence.levels.Count; index++)
+			{
+				LevelDefinition member = _sequence.levels[index];
+				if (!member || member.Group != group)
+				{
+					continue;
+				}
+				LevelGroupPreview.DrawRow(member, row++, index + 1);
+			}
 
-            LevelDefinition[] outside = members.Where(level => !_sequence.levels.Contains(level)).ToArray();
-            if (outside.Length == 0) return;
-            _showOutside = EditorGUILayout.Foldout(_showOutside, $"Outside this sequence ({outside.Length})", true);
-            if (!_showOutside) return;
-            foreach (LevelDefinition member in outside)
-            {
-                DrawLink(member);
-            }
-        }
+			if (row == 0)
+			{
+				EditorGUILayout.LabelField("No assigned levels in this sequence.", EditorStyles.miniLabel);
+			}
 
-        internal static void DrawLink(LevelDefinition level, int position = 0)
-        {
-            string title = string.IsNullOrWhiteSpace(level.displayName) ? level.name : level.displayName;
-            string label = position > 0 ? $"{position:00}   {title}" : title;
-            GUIContent content = new(label, AssetDatabase.GetAssetPath(level));
-            if (GUILayout.Button(content, EditorStyles.linkLabel))
-            {
-                Selection.activeObject = level;
-                EditorGUIUtility.PingObject(level);
-            }
-        }
-    }
+			LevelDefinition[] outside = members.Where(level => !_sequence.levels.Contains(level)).ToArray();
+			if (outside.Length == 0)
+			{
+				return;
+			}
+			EditorGUILayout.Space(FoldoutSpace);
+			_showOutside = EditorGUILayout.Foldout(_showOutside, $"Outside this sequence ({outside.Length})", true);
+			if (!_showOutside)
+			{
+				return;
+			}
+			row = 0;
+			foreach (LevelDefinition member in outside)
+			{
+				LevelGroupPreview.DrawRow(member, row++);
+			}
+		}
+	}
 }
