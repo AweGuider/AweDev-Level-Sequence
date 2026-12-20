@@ -33,6 +33,30 @@ namespace AweDev.LevelSequence.Editor.Tests
             Assert.That(report.invalidLevels[0].reason, Does.Contain("no scene path"));
         }
 
+		[Test]
+		public void GetAccent_ReorderingPreservesExistingAndCustomColors()
+		{
+			const string GroupIdField = "_groupId";
+			const string OrderField = "_order";
+			const string AccentField = "_accentColor";
+			const int LaterOrder = 7;
+			LevelGroup group = ScriptableObject.CreateInstance<LevelGroup>();
+			try
+			{
+				SetPrivateField(group, GroupIdField, "1");
+				Color previous = LevelGroupEditor.GetAccent(group);
+				SetPrivateField(group, OrderField, LaterOrder);
+				Assert.AreEqual(previous, LevelGroupEditor.GetAccent(group));
+				SetPrivateField(group, AccentField, Color.magenta);
+				SetPrivateField(group, OrderField, 1);
+				Assert.AreEqual(Color.magenta, LevelGroupEditor.GetAccent(group));
+			}
+			finally
+			{
+				Object.DestroyImmediate(group);
+			}
+		}
+
         private static LevelDefinition CreateLevel(string levelId)
         {
             LevelDefinition level = ScriptableObject.CreateInstance<LevelDefinition>();

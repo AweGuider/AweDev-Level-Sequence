@@ -22,11 +22,14 @@ namespace AweDev.LevelSequence.Editor
 		private const float Gap = 6f;
 		private const float RowSpacing = 2f;
 		private const float Inset = 4f;
-		private const float TitleInset = 10f;
+		private const float TitleInset = 26f;
 		private const float TitleFraction = 0.42f;
 		private const float Half = 0.5f;
-		private const float HueStep = 0.618034f;
-		private const float Saturation = 0.62f;
+		private const float ArrowSpace = 18f;
+		private const float EdgeAlpha = 0.48f;
+		private const float TextMix = 0.62f;
+		private const string PositionHint = "Position in the original gameplay sequence";
+		private static GUIStyle _membershipStyle;
 		private const string PlayableLabel = "Playable";
 		private const string LevelsLabel = "Levels";
 		private const string GroupsLabel = "Groups";
@@ -34,10 +37,8 @@ namespace AweDev.LevelSequence.Editor
 		private const string PositionFormat = "00";
 		private const float StripeWidth = 3f;
 		private const float ButtonWidth = 50f;
-		private const float CountWidth = 36f;
+		private const float CountWidth = 82f;
 		private const int BandPeriod = 2;
-		private const float DarkThemeValue = 0.93f;
-		private const float LightThemeValue = 0.64f;
 		private const float DarkThemeTint = 0.08f;
 		private const float LightThemeTint = 0.12f;
 		private static readonly Color DividerColor = new(0.5f, 0.5f, 0.5f, 0.45f);
@@ -62,7 +63,6 @@ namespace AweDev.LevelSequence.Editor
 				return false;
 			}
 
-			DrawPositionHint();
 			foreach (LevelGroup group in groups)
 			{
 				var members = entries.Where(entry => entry.Level.Group == group).ToArray();
@@ -72,7 +72,7 @@ namespace AweDev.LevelSequence.Editor
 				}
 				for (int index = 0; index < members.Length; index++)
 				{
-					DrawRow(members[index].Level, index, members[index].Position);
+					DrawRow(members[index].Level, index, members[index].Position, index + 1 == members.Length);
 				}
 				EditorGUILayout.Space(Gap);
 			}
@@ -131,18 +131,24 @@ namespace AweDev.LevelSequence.Editor
 		{
 			Rect header = EditorGUILayout.GetControlRect(false, PreviewRowHeight);
 			DrawStripe(header, group);
-			Rect button = new(header.xMax - ButtonWidth - Inset, header.y + VerticalPadding, ButtonWidth, EditorGUIUtility.singleLineHeight);
+			_headerStyle ??= new GUIStyle(EditorStyles.foldout) { fontStyle = FontStyle.Bold };
+			_countStyle ??= new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleRight };
+			float y = header.y + VerticalPadding;
+			float height = EditorGUIUtility.singleLineHeight;
+			Rect total = new(header.xMax - CountWidth - Gap, y, CountWidth, height);
+			GUI.Label(total, count == 1 ? "1 level" : $"{count} levels", _countStyle);
+
+			GUIContent name = new(group.DisplayName, group.DisplayName);
+			float available = Mathf.Max(0f, total.x - header.x - TitleInset - ButtonWidth - Gap - Gap);
+			float width = Mathf.Min(available, EditorStyles.boldLabel.CalcSize(name).x + ArrowSpace);
+			Rect title = new(header.x + TitleInset, y, width, height);
+			Rect button = new(title.xMax + Gap, y, ButtonWidth, height);
 			if (GUI.Button(button, new GUIContent("Select", "Select the group asset"), EditorStyles.miniButton))
 			{
 				SelectAsset(group);
 			}
 
-			Rect total = new(button.x - CountWidth - Gap, button.y, CountWidth, button.height);
-			_countStyle ??= new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleRight };
-			GUI.Label(total, count.ToString(), _countStyle);
-			Rect title = new(header.x + TitleInset, button.y, Mathf.Max(0f, total.x - header.x - TitleInset), button.height);
-			_headerStyle ??= new GUIStyle(EditorStyles.foldout) { fontStyle = FontStyle.Bold };
-			bool expanded = EditorGUI.Foldout(title, !_collapsed.Contains(group), group.DisplayName, true, _headerStyle);
+			bool expanded = EditorGUI.Foldout(title, !_collapsed.Contains(group), name, true, _headerStyle);
 			if (expanded)
 			{
 				_collapsed.Remove(group);
@@ -154,15 +160,37 @@ namespace AweDev.LevelSequence.Editor
 			return expanded;
 		}
 
-		internal static void DrawPositionHint()
+		private static void DrawTableTint(Rect row, LevelGroup group, bool first, bool last)
 		{
-			EditorGUILayout.LabelField("Read-only   |   Sequence positions", EditorStyles.label);
-			EditorGUILayout.Space(RowSpacing);
+			if (!group || Event.current.type != EventType.Repaint)
+			{
+				return;
+			}
+
+			Color color = LevelGroupEditor.GetAccent(group);
+			color.a = EditorGUIUtility.isProSkin ? DarkThemeTint : LightThemeTint;
+			if (!last)
+			{
+				row.yMax += EditorGUIUtility.standardVerticalSpacing;
+			}
+			EditorGUI.DrawRect(row, color);
+			color.a = EdgeAlpha;
+			EditorGUI.DrawRect(new Rect(row.x, row.y, 1f, row.height), color);
+			EditorGUI.DrawRect(new Rect(row.xMax - 1f, row.y, 1f, row.height), color);
+			if (first)
+			{
+				EditorGUI.DrawRect(new Rect(row.x, row.y, row.width, 1f), color);
+			}
+			if (last)
+			{
+				EditorGUI.DrawRect(new Rect(row.x, row.yMax - 1f, row.width, 1f), color);
+			}
 		}
 
-		internal static void DrawRow(LevelDefinition level, int rowIndex, int position = 0)
+		internal static void DrawRow(LevelDefinition level, int rowIndex, int position = 0, bool last = false)
 		{
 			Rect row = EditorGUILayout.GetControlRect(false, PreviewRowHeight);
+			DrawTableTint(row, level.Group, rowIndex == 0, last);
 			if (rowIndex % BandPeriod == 0)
 			{
 				EditorGUI.DrawRect(row, EditorGUIUtility.isProSkin ? DarkBand : LightBand);
@@ -173,7 +201,7 @@ namespace AweDev.LevelSequence.Editor
 			float left = row.x + Gap;
 			if (position > 0)
 			{
-				GUI.Label(new Rect(left, y, IndexWidth, height), position.ToString(PositionFormat), EditorStyles.label);
+				GUI.Label(new Rect(left, y, IndexWidth, height), new GUIContent(position.ToString(PositionFormat), PositionHint), EditorStyles.label);
 				left += IndexWidth;
 			}
 
@@ -223,7 +251,11 @@ namespace AweDev.LevelSequence.Editor
 
 			GUIContent content = new(group.DisplayName, $"Group order {group.Order}. Click to select {group.name}.");
 			EditorGUIUtility.AddCursorRect(label, MouseCursor.Link);
-			if (GUI.Button(label, content, EditorStyles.label))
+			_membershipStyle ??= new GUIStyle(EditorStyles.label);
+			Color text = Color.Lerp(LevelGroupEditor.GetAccent(group), EditorGUIUtility.isProSkin ? Color.white : Color.black, TextMix);
+			_membershipStyle.normal.textColor = text;
+			_membershipStyle.hover.textColor = EditorGUIUtility.isProSkin ? Color.white : Color.black;
+			if (GUI.Button(label, content, _membershipStyle))
 			{
 				SelectAsset(group);
 			}
@@ -235,8 +267,7 @@ namespace AweDev.LevelSequence.Editor
 			{
 				return;
 			}
-			float hue = Mathf.Repeat(group.Order * HueStep, 1f);
-			Color color = Color.HSVToRGB(hue, Saturation, EditorGUIUtility.isProSkin ? DarkThemeValue : LightThemeValue);
+			Color color = LevelGroupEditor.GetAccent(group);
 			EditorGUI.DrawRect(new Rect(rect.x, rect.y + RowSpacing, StripeWidth, rect.height - RowSpacing - RowSpacing), color);
 			color.a = EditorGUIUtility.isProSkin ? DarkThemeTint : LightThemeTint;
 			EditorGUI.DrawRect(
