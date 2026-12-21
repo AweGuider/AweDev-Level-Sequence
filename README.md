@@ -41,7 +41,7 @@ https://github.com/AweGuider/AweDev-Level-Sequence.git
 For a tagged release, append the tag:
 
 ```text
-https://github.com/AweGuider/AweDev-Level-Sequence.git#v0.2.0
+https://github.com/AweGuider/AweDev-Level-Sequence.git#v0.3.0
 ```
 
 ## Quick Start
@@ -52,6 +52,10 @@ https://github.com/AweGuider/AweDev-Level-Sequence.git#v0.2.0
 4. Add `LevelSequenceNavigatorBehaviour` to a scene and assign the `LevelSequence`.
 5. Open the `LevelSequence` asset and click `Sync Build Settings`.
 6. Call `MoveToNextLevel`, `SetLevel`, or `SetLevelById` from UI, triggers, or code.
+
+## Inspect adjacent levels
+
+Choose the active sequence in `Project Settings > AweDev > Level Sequence`, then select a level definition. The header shows its position in the full list, including any hub entries. Click the sequence name to inspect its order or use the arrow buttons to select neighboring assets without loading their scenes. See [Inspect sequence position](Documentation~/level-sequence.md#inspect-sequence-position) for details.
 
 ## Optional level groups
 

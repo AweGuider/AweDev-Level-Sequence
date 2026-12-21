@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Added the active sequence, position and clickable previous and next levels to the Level Definition Inspector header, including derived assets that use the standard Unity header.
+- Added a stacked layout for narrow Inspectors and disabled navigation for missing neighbors and sequence boundaries.
+- Kept navigation read-only. No asset migration or runtime changes are required.
+
 ## 0.2.0
 
 - Added optional `LevelGroup` assets and a `Group` reference on `LevelDefinition`. Existing sequences keep their navigation order without any migration.
