@@ -25,6 +25,12 @@ Recommended fields:
 
 When a scene asset is assigned in the editor, the package stores the scene name and scene path for runtime and validation use.
 
+### Inspect sequence position
+
+Choose **Project Settings > AweDev > Level Sequence > Active Sequence** and select a single level asset. Its Inspector header shows the sequence and the level's position, starting at 1. Click the sequence name to inspect its order. Use the left and right arrow buttons to select the previous or next level by display name. Hover over a button to see its asset name. In a narrow Inspector the buttons stack vertically. A blank display name falls back to the asset name.
+
+The header uses the first occurrence of the asset in the active sequence, including any hub or utility entries. It follows the original list across group boundaries and flags missing neighbors without skipping them. Switching the active sequence changes the preview without modifying the level or loading a scene. Derived level assets using Unity's standard Inspector header share this view.
+
 ## LevelSequence Setup
 
 Create a sequence from `Assets > Create > AweDev > Level Sequence > Level Sequence`.

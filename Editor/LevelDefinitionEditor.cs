@@ -1,8 +1,11 @@
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+
+[assembly: InternalsVisibleTo("AweDev.LevelSequence.Editor.Tests")]
 
 namespace AweDev.LevelSequence.Editor
 {
@@ -22,6 +25,145 @@ namespace AweDev.LevelSequence.Editor
         private SerializedProperty _sceneAssetProperty;
         private SerializedProperty _sceneNameProperty;
         private SerializedProperty _scenePathProperty;
+
+		private const int HorizontalPadding = 12;
+		private const int VerticalPadding = 8;
+		private const float NavigationSpacing = 6f;
+		private const float ButtonHeight = 28f;
+		private const float StackedWidth = 360f;
+		private const float HalfWidth = 0.5f;
+		private const string PreviousLabel = "Previous";
+		private const string NextLabel = "Next";
+		private const string MissingLabel = "Missing level";
+		private const string NoSequenceHint = "Select an active sequence in Project Settings > AweDev > Level Sequence.";
+		private const string OutsideSequenceHint = "This level is outside the active sequence.";
+		private const string PositionHint = "Position in the active sequence, including all entries.";
+		private const string PreviousArrow = "\u2190";
+		private const string NextArrow = "\u2192";
+		private static GUIStyle _navigationPanel;
+		private static GUIStyle _sequenceLink;
+
+		[InitializeOnLoadMethod]
+		private static void RegisterSequenceHeader()
+		{
+			// A derived level can have its own custom Inspector and still use the standard asset header.
+			UnityEditor.Editor.finishedDefaultHeaderGUI += DrawSequenceHeader;
+		}
+
+		internal static (int Position, LevelDefinition Previous, LevelDefinition Next) GetNavigation(LevelSequence sequence, LevelDefinition level)
+		{
+			if (!sequence || !level)
+			{
+				return default;
+			}
+
+			var levels = sequence.levels;
+			for (int index = 0; index < levels.Count; index++)
+			{
+				if (levels[index] == level)
+				{
+					return (index + 1, index > 0 ? levels[index - 1] : null, index + 1 < levels.Count ? levels[index + 1] : null);
+				}
+			}
+			return default;
+		}
+
+		private static void DrawSequenceHeader(UnityEditor.Editor editor)
+		{
+			if (editor.target is not LevelDefinition level || editor.targets.Length != 1)
+			{
+				return;
+			}
+
+			_navigationPanel ??= new GUIStyle(EditorStyles.helpBox)
+			{
+				padding = new RectOffset(HorizontalPadding, HorizontalPadding, VerticalPadding, VerticalPadding),
+				margin = new RectOffset(HorizontalPadding, HorizontalPadding, VerticalPadding, VerticalPadding)
+			};
+			_sequenceLink ??= new GUIStyle(EditorStyles.boldLabel)
+			{
+				alignment = TextAnchor.MiddleLeft,
+				clipping = TextClipping.Clip,
+				hover = { textColor = EditorStyles.linkLabel.normal.textColor }
+			};
+
+			using (new EditorGUILayout.VerticalScope(_navigationPanel))
+			{
+				LevelSequence sequence = LevelSequenceEditorSettings.activeSequence;
+				if (!sequence)
+				{
+					EditorGUILayout.LabelField(NoSequenceHint, EditorStyles.wordWrappedLabel);
+					return;
+				}
+
+				var navigation = GetNavigation(sequence, level);
+				int count = sequence.levels.Count;
+				DrawSequenceTitle(sequence, navigation.Position, count);
+				GUILayout.Space(NavigationSpacing);
+				if (navigation.Position == 0)
+				{
+					EditorGUILayout.LabelField(OutsideSequenceHint, EditorStyles.wordWrappedLabel);
+					return;
+				}
+
+				bool stacked = EditorGUIUtility.currentViewWidth < StackedWidth;
+				float height = stacked ? ButtonHeight + NavigationSpacing + ButtonHeight : ButtonHeight;
+				Rect row = GUILayoutUtility.GetRect(0f, height, GUILayout.ExpandWidth(true));
+				float width = stacked ? row.width : (row.width - NavigationSpacing) * HalfWidth;
+				Rect previous = new(row.x, row.y, width, ButtonHeight);
+				Rect next = new(row.xMax - width, row.yMax - ButtonHeight, width, ButtonHeight);
+				DrawNeighbor(previous, navigation.Previous, true, navigation.Position == 1);
+				DrawNeighbor(next, navigation.Next, false, navigation.Position == count);
+			}
+		}
+
+		private static void DrawSequenceTitle(LevelSequence sequence, int position, int count)
+		{
+			Rect title = GUILayoutUtility.GetRect(0f, EditorGUIUtility.singleLineHeight, GUILayout.ExpandWidth(true));
+			if (position > 0)
+			{
+				GUIContent counter = new($"{position} of {count}", PositionHint);
+				Rect number = title;
+				number.xMin = number.xMax - Mathf.Ceil(EditorStyles.boldLabel.CalcSize(counter).x);
+				GUI.Label(number, counter, EditorStyles.boldLabel);
+				title.xMax = Mathf.Max(title.x, number.xMin - NavigationSpacing);
+			}
+
+			GUIContent link = new(sequence.name, AssetPreview.GetMiniThumbnail(sequence), $"Open active sequence: {sequence.name}");
+			title.width = Mathf.Min(title.width, Mathf.Ceil(_sequenceLink.CalcSize(link).x));
+			EditorGUIUtility.AddCursorRect(title, MouseCursor.Link);
+			if (GUI.Button(title, link, _sequenceLink))
+			{
+				SelectAsset(sequence);
+			}
+		}
+
+		private static void DrawNeighbor(Rect rect, LevelDefinition level, bool previous, bool boundary)
+		{
+			string direction = previous ? PreviousLabel : NextLabel;
+			string title = boundary ? $"No {direction.ToLowerInvariant()} level" : MissingLabel;
+			string tooltip = boundary ? title : $"The {direction.ToLowerInvariant()} sequence entry is missing.";
+			if (level)
+			{
+				title = string.IsNullOrWhiteSpace(level.displayName) ? level.name : level.displayName;
+				tooltip = $"{direction}: {title} ({level.name})";
+			}
+
+			using (new EditorGUI.DisabledScope(!level))
+			{
+				string text = previous ? $"{PreviousArrow}  {title}" : $"{title}  {NextArrow}";
+				if (GUI.Button(rect, new GUIContent(text, tooltip)))
+				{
+					SelectAsset(level);
+				}
+			}
+		}
+
+		private static void SelectAsset(Object asset)
+		{
+			Selection.activeObject = asset;
+			EditorGUIUtility.PingObject(asset);
+		}
 
         private void OnEnable()
         {

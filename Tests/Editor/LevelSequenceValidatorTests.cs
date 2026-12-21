@@ -7,6 +7,8 @@ namespace AweDev.LevelSequence.Editor.Tests
 {
     public class LevelSequenceValidatorTests
     {
+		private const string LevelsField = "_levels";
+
         [Test]
         public void FindDuplicateLevelIds_ReturnsDuplicateGroups()
         {
@@ -57,6 +59,76 @@ namespace AweDev.LevelSequence.Editor.Tests
 			}
 		}
 
+		[Test]
+		public void GetNavigation_UsesAssetIdentityAndCurrentSequenceOrder()
+		{
+			const string SharedId = "shared-id";
+			const string LastId = "last";
+			LevelDefinition first = CreateLevel(SharedId);
+			LevelDefinition current = CreateLevel(SharedId);
+			LevelDefinition last = CreateLevel(LastId);
+			LevelSequence main = CreateSequence(first, current, last);
+			LevelSequence demo = CreateSequence(current, first);
+			try
+			{
+				var middle = LevelDefinitionEditor.GetNavigation(main, current);
+				Assert.AreEqual(2, middle.Position);
+				Assert.AreSame(first, middle.Previous);
+				Assert.AreSame(last, middle.Next);
+
+				var start = LevelDefinitionEditor.GetNavigation(demo, current);
+				Assert.AreEqual(1, start.Position);
+				Assert.IsNull(start.Previous);
+				Assert.AreSame(first, start.Next);
+
+				SetPrivateField(main, LevelsField, new List<LevelDefinition> { last, first, current });
+				var end = LevelDefinitionEditor.GetNavigation(main, current);
+				Assert.AreEqual(main.levels.Count, end.Position);
+				Assert.AreSame(first, end.Previous);
+				Assert.IsNull(end.Next);
+			}
+			finally
+			{
+				Object.DestroyImmediate(main);
+				Object.DestroyImmediate(demo);
+				Object.DestroyImmediate(first);
+				Object.DestroyImmediate(current);
+				Object.DestroyImmediate(last);
+			}
+		}
+
+		[Test]
+		public void GetNavigation_PreservesMissingSlotsAndHandlesAbsentAssets()
+		{
+			const string CurrentId = "current";
+			const string OtherId = "other";
+			LevelDefinition current = CreateLevel(CurrentId);
+			LevelDefinition other = CreateLevel(OtherId);
+			LevelSequence sequence = CreateSequence(other, null, current, null, other);
+			try
+			{
+				var navigation = LevelDefinitionEditor.GetNavigation(sequence, current);
+				Assert.AreEqual(3, navigation.Position);
+				Assert.IsNull(navigation.Previous);
+				Assert.IsNull(navigation.Next);
+
+				SetPrivateField(sequence, LevelsField, new List<LevelDefinition> { current });
+				Assert.AreEqual(0, LevelDefinitionEditor.GetNavigation(sequence, other).Position);
+				Assert.AreEqual(0, LevelDefinitionEditor.GetNavigation(null, current).Position);
+				Assert.AreEqual(0, LevelDefinitionEditor.GetNavigation(sequence, null).Position);
+				var only = LevelDefinitionEditor.GetNavigation(sequence, current);
+				Assert.AreEqual(1, only.Position);
+				Assert.IsNull(only.Previous);
+				Assert.IsNull(only.Next);
+			}
+			finally
+			{
+				Object.DestroyImmediate(sequence);
+				Object.DestroyImmediate(current);
+				Object.DestroyImmediate(other);
+			}
+		}
+
         private static LevelDefinition CreateLevel(string levelId)
         {
             LevelDefinition level = ScriptableObject.CreateInstance<LevelDefinition>();
@@ -67,7 +139,7 @@ namespace AweDev.LevelSequence.Editor.Tests
         private static LevelSequence CreateSequence(params LevelDefinition[] levels)
         {
             LevelSequence sequence = ScriptableObject.CreateInstance<LevelSequence>();
-            SetPrivateField(sequence, "_levels", new List<LevelDefinition>(levels));
+            SetPrivateField(sequence, LevelsField, new List<LevelDefinition>(levels));
             return sequence;
         }
 
